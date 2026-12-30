@@ -1,0 +1,159 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SeñasPerú</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--fg:#27214a;--line:#dedbee;--p:#6c4fd6;--o:#ff8a3d;--ok:#16976b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#18152b;--fg:#f1eefc;--line:#3a3560}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:600 16px Nunito,system-ui,sans-serif}
+#app{max-width:520px;margin:auto;padding:64px 16px 90px}
+header,footer{position:fixed;left:0;right:0;background:var(--bg);display:flex;justify-content:space-around;padding:12px;border-color:var(--line);border-style:solid;border-width:0;z-index:5;font-weight:900}
+header{top:0;border-bottom-width:2px}footer{bottom:0;border-top-width:2px}
+button,input{font:900 16px Nunito,system-ui,sans-serif;border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;background:var(--bg);color:var(--fg);padding:10px 16px}
+button{cursor:pointer}.pri{background:var(--p);border-color:#4a34a0;color:#fff}.w{width:100%;margin-top:8px}
+.ban{background:var(--p);color:#fff;border-radius:18px;padding:14px;margin:22px 0;display:flex;justify-content:space-between;align-items:center}
+.node{display:block;width:76px;height:68px;border-radius:50%;margin:10px auto;position:relative;background:var(--o);border-color:#c35f1d;color:#fff;font-size:24px}
+.node:disabled{background:var(--line);border-color:#aaa5c4;cursor:default}
+.pic{display:block;width:100%;max-height:320px;object-fit:contain;background:#fff;border-radius:18px}
+h2{text-align:center;margin:12px 0}
+#cam{position:relative;margin-top:12px;background:#000;border-radius:18px;overflow:hidden}
+#cam video,#cam canvas{display:block;width:100%;transform:scaleX(-1)}#cam canvas{position:absolute;inset:0;height:100%}
+#msg{min-height:2.6em;text-align:center}
+[hidden]{display:none!important}
+</style>
+<header><span id="racha"></span><span id="xp"></span><span id="nivel"></span></header>
+<div id="app"><div id="main"></div>
+<div id="practica" hidden><button class="w" id="on">Encender cámara</button>
+<div id="cam" hidden><video muted playsinline></video><canvas></canvas></div><p id="msg"></p>
+<button class="w" id="cara"></button>
+<button class="w" id="cal">Calificar mi seña</button></div>
+<div id="abajo"></div></div>
+<footer><button id="f1">Camino</button><button id="f2">Diccionario</button></footer>
+<script src="datos1.js"></script>
+<script src="datos2.js"></script>
+<script src="datos3.js"></script>
+<script type="module">
+const D={ch:["Alfabeto", "Números", "Familia", "Cuerpo y primeros auxilios", "Ropa", "Alimentos", "Frutas", "Verduras", "Bebidas", "Adverbios", "Preguntas", "Pronombres y saludos", "Verbos", "Adjetivos", "Animales", "Juegos y deportes", "Profesiones", "Países y lugares", "Religión", "La casa", "El tiempo", "Naturaleza", "Colegio y colores", "Informática"],w:window.W},W=D.w,$=s=>document.querySelector(s);
+const units=D.ch.map((n,u)=>({n,l:[]})).map((o,u)=>{const x=W.map((w,i)=>i).filter(i=>W[i].u===u);const L="A B C D E F G H I J K L LL M N Ñ O P Q R RR S T U V W X Y Z".split(" "),N="CERO UNO DOS TRES CUATRO CINCO SEIS SIETE OCHO NUEVE DIEZ ONCE DOCE TRECE CATORCE QUINCE".split(" ");const pos=i=>{const t=W[i].t;if(u===0)return L.indexOf(t);const n=N.indexOf(t);return n>=0?n:+t||({VEINTE:20,VEINTIUNO:21,"VEINTISÉIS":26,TREINTA:30,"TREINTA Y UNO":31,CUARENTA:40,CINCUENTA:50,SESENTA:60,"SESENTA Y UNO":61,CIEN:100,MIL:1000,"UN MILLÓN":1e6}[t]??1e7)};x.sort((a,b)=>u<2?pos(a)-pos(b):!(W[a].m||W[a].e)-!(W[b].m||W[b].e));for(let k=0;k<x.length;k+=5)o.l.push(x.slice(k,k+5));return o});
+const lessons=units.flatMap(u=>u.l);
+let S={done:0,xp:0,racha:0,dia:"",m:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem("senasperu")))}catch{}
+const save=()=>{try{localStorage.setItem("senasperu",JSON.stringify(S))}catch{}};
+const nivel=u=>u<4?"Inicial":u<10?"Básico":u<16?"Intermedio":"Pro";
+let actual=null;
+function top_(){let n=0,u=0;for(;u<units.length-1&&n+units[u].l.length<=S.done;u++)n+=units[u].l.length;
+ $("#racha").textContent="🔥 "+S.racha;$("#xp").textContent="⭐ "+S.xp;$("#nivel").textContent=nivel(u)}
+function el(t,txt,cls,fn){const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;if(fn)e.onclick=fn;return e}
+function screen(...a){$("#main").replaceChildren(...a);$("#abajo").replaceChildren();$("#practica").hidden=true;actual=null;top_();scrollTo(0,0)}
+function img(i,dib){const v=!dib&&W[i].a,e=el(v?"video":"img","","pic");
+ if(v){e.muted=e.loop=e.autoplay=e.playsInline=e.controls=true;e.src="data:video/mp4;base64,"+W[i].a}else{e.src="data:image/webp;base64,"+W[i].img;e.alt="Dibujo de la seña"}return e}
+function camino(){
+ const out=[];let k=0;
+ units.forEach((u,n)=>{const b=el("div","","ban"),first=k;b.append(el("span",`${nivel(n)}. Unidad ${n+1}: ${u.n}`));
+  if(first>S.done)b.append(el("button","Saltar aquí","",()=>{S.done=first;save();camino()}));out.push(b);
+  u.l.forEach((l,j)=>{const id=k++,e=el("button",id<S.done?"✓":id===S.done?"▶":"🔒","node",()=>leccion(l,id));
+   e.disabled=id>S.done;e.style.left=[0,55,80,55,0,-55,-80,-55][j%8]+"px";e.title="Lección "+(j+1);out.push(e)})});
+ screen(...out);$(".node:not(:disabled):last-of-type");
+ [...document.querySelectorAll(".node:not(:disabled)")].pop()?.scrollIntoView({block:"center"})}
+function aprender(i,btn){screen(el("h2",W[i].t),img(i));if(btn)$("#abajo").append(btn);if(W[i].a&&W[i].img)$("#abajo").append(el("p","Dibujo de la guía"),img(i,true));actual=i;verCara=!!W[i].f;rotulo();$("#practica").hidden=false;aviso(i)}
+function leccion(l,id){let p=0,fallos=0;const q=l.filter(i=>W[i].img).sort(()=>Math.random()-.5);
+ const paso=()=>{
+  if(p<l.length)return aprender(l[p],el("button","Continuar","pri w",()=>{p++;paso()}));
+  if(p<l.length+q.length){const i=q[p-l.length],ops=new Set([W[i].t]),pool=W.filter(w=>w.u===W[i].u);
+   while(ops.size<Math.min(4,new Set(pool.map(w=>w.t)).size))ops.add(pool[Math.random()*pool.length|0].t);
+   return screen(el("h2","¿Qué seña es?"),img(i,true),...[...ops].sort(()=>Math.random()-.5).map(t=>el("button",t,"w",e=>{
+    if(t!==W[i].t){e.target.disabled=true;e.target.textContent=t+" ✗";fallos++;return}p++;paso()})))}
+  const hoy=new Date().toDateString(),ayer=new Date(Date.now()-864e5).toDateString();
+  if(S.dia!==hoy){S.racha=S.dia===ayer?S.racha+1:1;S.dia=hoy}
+  const g=Math.max(5,15-fallos);S.xp+=g;if(id===S.done)S.done++;save();
+  screen(el("h2",`¡Lección completada! +${g} puntos`),el("button","Seguir","pri w",camino))};
+ paso()}
+const plano=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function dic(){const inp=el("input","","w"),res=el("div");inp.placeholder=`Buscar entre ${W.length} señas`;
+ const ver=()=>res.replaceChildren(...W.map((w,i)=>[w,i]).filter(([w])=>plano(w.t).includes(plano(inp.value))).sort((a,b)=>!(a[0].m||a[0].e)-!(b[0].m||b[0].e)).slice(0,60).map(([w,i])=>el("button",`${w.t} (${D.ch[w.u]})`,"w",()=>aprender(i,el("button","Volver","w",dic)))));
+ inp.oninput=ver;screen(inp,res);ver()}
+$("#f1").onclick=camino;$("#f2").onclick=dic;
+
+// cámara y calificación
+let verCara=false;
+const rotulo=()=>$("#cara").textContent="Puntos de la cara: "+(verCara?"activados":"desactivados");
+$("#cara").onclick=()=>{verCara=!verCara;rotulo();if(actual!==null)aviso(actual)};
+const msg=t=>{if($("#msg").textContent!==t)$("#msg").textContent=t};
+const estatica=i=>!!W[i].e;
+function aviso(i){const m=W[i].m||W[i].e;$("#cal").hidden=!m||estatica(i);$("#cara").hidden=!m||W[i].u<2;msg(!m?"Aún no hay video de esta seña, así que no se puede puntuar. Practícala mirando el dibujo.":estatica(i)?"Haz la seña: se puntúa en vivo.":"Mira el video, pulsa Calificar y haz la seña.")}
+const lim=x=>Math.max(0,Math.min(1,x));
+function recto(h,a,b,c,d){const u=[h[b].x-h[a].x,h[b].y-h[a].y,h[b].z-h[a].z],v=[h[d].x-h[c].x,h[d].y-h[c].y,h[d].z-h[c].z];
+ const cos=(u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/(Math.hypot(...u)*Math.hypot(...v));
+ return lim(1-(Math.acos(Math.max(-1,Math.min(1,cos)))*57.3-30)/60)}
+const dedos=h=>[recto(h,1,2,3,4),...[5,9,13,17].map(k=>recto(h,k,k+1,k+1,k+3))];
+function vector(h,wl,o,a){const palm=Math.hypot((h[9].x-h[0].x)*a,h[9].y-h[0].y);
+ return [(h[0].x-o.x)*a/o.w,(h[0].y-o.y)/o.w,...dedos(wl),...h.flatMap(q=>[(q.x-h[0].x)*a/palm,(q.y-h[0].y)/palm])]}
+function forma(x,y){let f=0,s=0;for(let k=2;k<7;k++)f+=Math.abs(x[k]-y[k])/5;for(let k=7;k<49;k+=2)s+=Math.hypot(x[k]-y[k],x[k+1]-y[k+1])/21;return[f,Math.min(1,s/.8)]}
+const espejo=x=>x&&x.map((v,k)=>k===0||(k>6&&k%2===1)?-v:v);
+function dist(a,b){let t=0,n=0;for(const k of[0,1]){const x=a[k],y=b[k];if(!x&&!y)continue;n++;if(!x||!y){t+=1;continue}
+ const[f,s]=forma(x,y);t+=.25*Math.min(1,Math.hypot(x[0]-y[0],x[1]-y[1])/1.5)+.4*f+.35*s}return n?t/n:0}
+function dtw(a,b){let prev=[];a.forEach((x,i)=>{const row=[];b.forEach((y,j)=>{const c=[prev[j],row[j-1],prev[j-1]].filter(v=>v!==undefined);row[j]=(c.length?Math.min(...c):0)+dist(x,y)});prev=row});return prev.at(-1)/Math.max(a.length,b.length)}
+function centrar(q){const h=q.flat().filter(Boolean),mx=h.reduce((s,x)=>s+x[0],0)/h.length,my=h.reduce((s,x)=>s+x[1],0)/h.length;return q.map(f=>f.map(x=>x&&[x[0]-mx,x[1]-my,...x.slice(2)]))}
+function rasgos(h,w,a){const P=Math.hypot((h[9].x-h[0].x)*a,h[9].y-h[0].y),g=[];
+ for(const c of[[0,1,2,3,4],[0,5,6,7,8],[0,9,10,11,12],[0,13,14,15,16],[0,17,18,19,20]])for(let k=0;k<3;k++){
+  const u=["x","y","z"].map(e=>w[c[k+1]][e]-w[c[k]][e]),v=["x","y","z"].map(e=>w[c[k+2]][e]-w[c[k+1]][e]);
+  g.push(Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/(Math.hypot(...u)*Math.hypot(...v)+1e-9))))/1.57)}
+ const d=(p,q)=>Math.hypot(w[p].x-w[q].x,w[p].y-w[q].y,w[p].z-w[q].z),R=d(9,0);
+ for(const[p,q]of[[4,5],[4,9],[4,17],[8,12],[12,16],[16,20]])g.push(d(p,q)/R);
+ return{s:h.flatMap(q=>[(q.x-h[0].x)*a/P,(q.y-h[0].y)/P]),g}}
+function lejos(x,t,m){let s=0,g=0;for(let k=0;k<42;k+=2)s+=Math.hypot(x.s[k]*m-t.s[k],x.s[k+1]-t.s[k+1])/21;
+ x.g.forEach((v,k)=>g+=Math.abs(v-t.g[k])/x.g.length);return .5*Math.min(1,s/.6)+.5*Math.min(1,g/.5)}
+const cerca=(x,l)=>{let b={d:9};for(const t of l)for(const m of[1,-1]){const d=lejos(x,t,m);if(d<b.d)b={d,t}}return b};
+let hist=[],ultima=null;
+function enVivo(i,H,A){if(ultima!==i){hist=[];ultima=i}
+ let x,b={d:9};H.landmarks.forEach((h,k)=>{const r=rasgos(h,H.worldLandmarks[k],A),c=cerca(r,W[i].e);if(c.d<b.d){b=c;x=r}});
+ let n=Math.round(100*lim(1-(b.d-.14)/.4)),tip="Imita la mano del video.",otra=null,od=b.d-.04;
+ W.forEach((w,j)=>{if(j!==i&&w.e&&w.u===W[i].u){const d=cerca(x,w.e).d;if(d<od){od=d;otra=w.t}}});
+ if(otra){n=Math.min(n,55);tip="Se parece más a "+otra+"."}
+ else{const dif=[0,1,2,3,4].map(f=>[0,1,2].reduce((s,k)=>s+x.g[f*3+k]-b.t.g[f*3+k],0)/3);
+  const f=dif.reduce((p,v,k)=>Math.abs(v)>Math.abs(dif[p])?k:p,0);
+  if(Math.abs(dif[f])>.2)tip=(dif[f]>0?"Estira más el ":"Dobla más el ")+["pulgar","índice","dedo medio","anular","meñique"][f]+"."}
+ hist.push(n);if(hist.length>12)hist.shift();const med=[...hist].sort((p,q)=>p-q)[hist.length>>1];
+ msg(`${med}/100 ${med>=80?"¡Bien hecho!":tip}`)}
+// filtro "one euro": quita el temblor en reposo sin atrasar los movimientos rápidos
+const filtros={};
+function suave(manos,lados,t,clave,beta){return manos.map((m,n)=>{const id=clave+lados[n][0].categoryName,f=filtros[id],dt=f?(t-f.t)/1000:0;
+ if(!f||dt>.25){filtros[id]={t,p:m,v:m.map(()=>0)};return m}
+ const alfa=c=>1/(1+1/(6.2832*c*dt));
+ const p=m.map((q,i)=>{const o=f.p[i],vel=Math.hypot(q.x-o.x,q.y-o.y,q.z-o.z)/dt;f.v[i]+=alfa(1)*(vel-f.v[i]);const a=alfa(1.2+beta*f.v[i]);
+  return{x:o.x+a*(q.x-o.x),y:o.y+a*(q.y-o.y),z:o.z+a*(q.z-o.z)}});
+ f.t=t;f.p=p;return p})}
+let ocupado=false,origen=null,rec=null,listo=false,antes=[];
+function captura(fin){if(!listo)return msg("Primero enciende la cámara.");if(ocupado)return;ocupado=true;const i=actual;let n=2;msg("Prepárate: 2");
+ const t=setInterval(()=>{if(actual!==i){ocupado=false;return clearInterval(t)}if(--n)return msg("Prepárate: "+n);clearInterval(t);msg("¡Haz la seña ahora!");rec=[];origen=null;
+  setTimeout(()=>{const r=rec;rec=null;ocupado=false;if(actual!==i)return;r.length<5?msg("No vi bien. Intenta otra vez con las manos dentro de la cámara (y la cara, si sus puntos están activados)."):fin(r.filter((_,k)=>k%Math.ceil(r.length/18)===0),i)},2200)},500)}
+$("#cal").onclick=()=>captura((r,i)=>{const s=W[i].m[verCara?"c":"m"];
+ if(!verCara){r=centrar(r)}const s2=verCara?s:centrar(s);const v=[r,r.map(f=>[f[1],f[0]]),r.map(f=>[espejo(f[1]),espejo(f[0])])];
+ const n=Math.round(100*lim(1-(Math.min(...v.map(u=>dtw(u,s2)))-.1)/.35));
+ msg(`Tu nota: ${n}/100. ${n>=80?"¡Muy bien!":n>=50?"Cerca: revisa la forma de la mano y el recorrido.":"Mira el video e inténtalo otra vez."}`)});
+$("#on").onclick=async e=>{const b=e.target;if(!navigator.mediaDevices||/^(content|http):$/.test(location.protocol)&&location.hostname!=="localhost")
+  return msg("Abierta así (desde WhatsApp o tus archivos), el celular no deja usar la cámara. Sube la app a un enlace https y ábrela en Chrome.");
+ b.disabled=true;b.textContent="Cargando…";let cam;try{
+ cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}});
+ const u="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14",G="https://storage.googleapis.com/mediapipe-models/";
+ const M=await import(u+"/vision_bundle.mjs"),fs=await M.FilesetResolver.forVisionTasks(u+"/wasm");
+ const crear=async(C,ruta,extra)=>{const o=d=>({baseOptions:{delegate:d,modelAssetPath:G+ruta},runningMode:"VIDEO",...extra});try{return await C.createFromOptions(fs,o("GPU"))}catch{return C.createFromOptions(fs,o("CPU"))}};
+ const hands=await crear(M.HandLandmarker,"hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",{numHands:2});
+ const face=await crear(M.FaceLandmarker,"face_landmarker/face_landmarker/float16/1/face_landmarker.task",{});
+ const v=$("#cam video"),c=$("#cam canvas"),g=c.getContext("2d");v.srcObject=cam;
+ $("#cam").hidden=false;b.hidden=true;await v.play();listo=true;let last=-1;
+ const largo0=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);(function loop(){requestAnimationFrame(loop);if($("#practica").hidden||v.currentTime===last)return;if(v.paused)v.play();last=v.currentTime;
+  const now=performance.now(),H=hands.detectForVideo(v,now),F=verCara?face.detectForVideo(v,now).faceLandmarks[0]:null;
+  H.landmarks=suave(H.landmarks,H.handedness,now,"p",8);H.worldLandmarks=suave(H.worldLandmarks,H.handedness,now,"w",30);
+  c.width=v.videoWidth;c.height=v.videoHeight;const pt=(q,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(q.x*c.width,q.y*c.height,r,0,7);g.fill()};
+  F?.forEach((q,k)=>k%3||pt(q,1.5,"#5ee7ff"));
+  const ahora=H.landmarks;
+  ahora.forEach((h,n)=>{g.strokeStyle=n?"#ff8a3d":"#ffd43b";g.lineWidth=3;M.HandLandmarker.HAND_CONNECTIONS.forEach(({start,end})=>{g.beginPath();g.moveTo(h[start].x*c.width,h[start].y*c.height);g.lineTo(h[end].x*c.width,h[end].y*c.height);g.stroke()});h.forEach(q=>pt(q,5,g.strokeStyle))});
+  const A=c.width/c.height,largo=(p,q)=>Math.hypot((p.x-q.x)*A,p.y-q.y);
+  if(rec&&H.landmarks.length&&(!verCara||F)){
+   if(F&&verCara)origen={x:F[1].x,y:F[1].y,w:largo(F[454],F[234])};
+   else if(!origen){const p=H.landmarks;origen={x:p.reduce((s,q)=>s+q[0].x,0)/p.length,y:p.reduce((s,q)=>s+q[0].y,0)/p.length,w:1.6*p.reduce((s,q)=>s+largo(q[0],q[9]),0)/p.length}}
+   const s=[null,null];H.landmarks.forEach((q,n)=>{const v=vector(q,H.worldLandmarks[n],origen,A);if(!verCara||v[1]<2.2)s[H.handedness[n][0].categoryName==="Left"?0:1]=v});if(s[0]||s[1])rec.push(s)}
+  if(actual!==null&&estatica(actual))H.landmarks.length?enVivo(actual,H,A):(hist=[],msg("Muestra tu mano a la cámara."));
+ })()}catch(x){cam?.getTracks().forEach(t=>t.stop());b.disabled=false;b.textContent="Reintentar";
+ msg(x.name==="NotAllowedError"?"La cámara está bloqueada. Toca el candado junto a la dirección, permite la cámara y reintenta.":x.name==="NotFoundError"?"No encontré ninguna cámara.":x.name==="NotReadableError"?"Otra app está usando la cámara. Ciérrala y reintenta.":"No se pudo cargar el detector. Revisa tu internet y reintenta. "+x.message)}};
+camino();
+</script></html>
